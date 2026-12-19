@@ -1,0 +1,132 @@
+{
+  "entities": {
+    "UserProgressProfile": {
+      "title": "UserProgressProfile",
+      "description": "Private learner profile storing MayaAtlas progress, preferences, and study streaks.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the owner."
+        },
+        "selectedLanguage": {
+          "type": "string",
+          "enum": ["yucatec", "mopan", "qeqchi", "kiche", "kaqchikel", "mam", "chol"]
+        },
+        "selectedLevel": {
+          "type": "integer",
+          "enum": [1, 2, 3, 4]
+        },
+        "xp": {
+          "type": "integer"
+        },
+        "streak": {
+          "type": "integer"
+        },
+        "lastStudyDate": {
+          "type": "string",
+          "maxLength": 16
+        },
+        "completedLessons": {
+          "type": "array",
+          "description": "Bounded list of completed lesson IDs (max 200)."
+        },
+        "starredWords": {
+          "type": "array",
+          "description": "Bounded list of starred word IDs (max 500)."
+        },
+        "voiceName": {
+          "type": "string",
+          "enum": ["Kore", "Zephyr", "Puck", "Charon", "Fenrir"]
+        },
+        "defaultSpeed": {
+          "type": "string",
+          "enum": ["normal", "slow"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "selectedLanguage",
+        "selectedLevel",
+        "xp",
+        "streak",
+        "completedLessons",
+        "starredWords",
+        "voiceName",
+        "defaultSpeed",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SavedTranslation": {
+      "title": "SavedTranslation",
+      "description": "A translated or constructed Mayan phrase saved by the learner to their personal Vocabulary Bank.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "languageId": {
+          "type": "string",
+          "enum": ["yucatec", "mopan", "qeqchi", "kiche", "kaqchikel", "mam", "chol"]
+        },
+        "mayan": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "english": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "pronunciation": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "stressHint": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "category": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "languageId",
+        "mayan",
+        "english",
+        "pronunciation",
+        "stressHint",
+        "category",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProgressProfile" },
+      "description": "Private learner progress and narrator settings owned strictly by userId."
+    },
+    "/users/{userId}/savedTranslations/{itemId}": {
+      "schema": { "$ref": "#/entities/SavedTranslation" },
+      "description": "Private bookmarked translations and built sentences belonging to userId."
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "MayaPath",
+  "description": "A warm, editorial Mayan language learning web app for Mopan Maya, Q'eqchi' Maya, and Yucatec Maya with interactive flashcards, multi-mode quizzes, a glottal stop helper bar, sounds guide, and searchable vocabulary bank.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

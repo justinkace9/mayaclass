@@ -1,0 +1,194 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedOwner(userId) {
+      return isSignedIn()
+        && request.auth.uid == userId
+        && request.auth.token.email_verified == true;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidLanguage(lang) {
+      return lang in ['yucatec', 'mopan', 'qeqchi', 'kiche', 'kaqchikel', 'mam', 'chol'];
+    }
+
+    function isValidVoice(voice) {
+      return voice in ['Kore', 'Zephyr', 'Puck', 'Charon', 'Fenrir'];
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.uid is string
+        && data.uid == userId
+        && isValidId(data.uid)
+        && data.selectedLanguage is string
+        && isValidLanguage(data.selectedLanguage)
+        && data.selectedLevel is int
+        && data.selectedLevel >= 1
+        && data.selectedLevel <= 10
+        && data.xp is int
+        && data.xp >= 0
+        && data.xp <= 10000000
+        && data.streak is int
+        && data.streak >= 0
+        && data.streak <= 10000
+        && (!('lastStudyDate' in data) || (data.lastStudyDate is string && data.lastStudyDate.size() <= 16))
+        && data.completedLessons is list
+        && data.completedLessons.size() <= 200
+        && (data.completedLessons.size() == 0 || data.completedLessons[0] is string)
+        && data.starredWords is list
+        && data.starredWords.size() <= 500
+        && (data.starredWords.size() == 0 || data.starredWords[0] is string)
+        && (!('mathSolvedCount' in data) || (data.mathSolvedCount is int && data.mathSolvedCount >= 0 && data.mathSolvedCount <= 100000))
+        && (!('translationsCount' in data) || (data.translationsCount is int && data.translationsCount >= 0 && data.translationsCount <= 100000))
+        && (!('earnedBadges' in data) || (data.earnedBadges is list && data.earnedBadges.size() <= 50 && (data.earnedBadges.size() == 0 || data.earnedBadges[0] is string)))
+        && data.voiceName is string
+        && isValidVoice(data.voiceName)
+        && data.defaultSpeed is string
+        && data.defaultSpeed in ['normal', 'slow']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSavedTranslation(data, userId) {
+      return data.uid is string
+        && data.uid == userId
+        && isValidId(data.uid)
+        && data.languageId is string
+        && isValidLanguage(data.languageId)
+        && data.mayan is string
+        && data.mayan.size() >= 1
+        && data.mayan.size() <= 240
+        && data.english is string
+        && data.english.size() >= 1
+        && data.english.size() <= 240
+        && data.pronunciation is string
+        && data.pronunciation.size() <= 240
+        && data.stressHint is string
+        && data.stressHint.size() <= 400
+        && data.category is string
+        && data.category.size() <= 64
+        && data.createdAt is timestamp;
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isVerifiedOwner(userId);
+      allow list: if false;
+
+      allow create: if isValidId(userId)
+        && isVerifiedOwner(userId)
+        && incoming().keys().hasAll([
+          'uid',
+          'selectedLanguage',
+          'selectedLevel',
+          'xp',
+          'streak',
+          'completedLessons',
+          'starredWords',
+          'voiceName',
+          'defaultSpeed',
+          'createdAt',
+          'updatedAt'
+        ])
+        && incoming().keys().hasOnly([
+          'uid',
+          'selectedLanguage',
+          'selectedLevel',
+          'xp',
+          'streak',
+          'lastStudyDate',
+          'completedLessons',
+          'starredWords',
+          'mathSolvedCount',
+          'translationsCount',
+          'earnedBadges',
+          'voiceName',
+          'defaultSpeed',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(userId)
+        && isVerifiedOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'selectedLanguage',
+          'selectedLevel',
+          'xp',
+          'streak',
+          'lastStudyDate',
+          'completedLessons',
+          'starredWords',
+          'mathSolvedCount',
+          'translationsCount',
+          'earnedBadges',
+          'voiceName',
+          'defaultSpeed',
+          'updatedAt'
+        ]);
+
+      allow delete: if isValidId(userId) && isVerifiedOwner(userId);
+
+      match /savedTranslations/{itemId} {
+        allow get: if isValidId(userId) && isValidId(itemId) && isVerifiedOwner(userId);
+        allow list: if isVerifiedOwner(userId) && resource.data.uid == request.auth.uid;
+
+        allow create: if isValidId(userId)
+          && isValidId(itemId)
+          && isVerifiedOwner(userId)
+          && exists(/databases/$(database)/documents/users/$(userId))
+          && incoming().keys().hasAll([
+            'uid',
+            'languageId',
+            'mayan',
+            'english',
+            'pronunciation',
+            'stressHint',
+            'category',
+            'createdAt'
+          ])
+          && incoming().keys().hasOnly([
+            'uid',
+            'languageId',
+            'mayan',
+            'english',
+            'pronunciation',
+            'stressHint',
+            'category',
+            'createdAt'
+          ])
+          && isValidSavedTranslation(incoming(), userId)
+          && incoming().createdAt == request.time;
+
+        allow update: if false;
+        allow delete: if isValidId(userId) && isValidId(itemId) && isVerifiedOwner(userId);
+      }
+    }
+  }
+}
